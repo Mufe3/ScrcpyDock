@@ -71,7 +71,7 @@ Control screen quality, audio routing, PC microphone injection, HD webcam mode, 
 ### Windows (Bundled — Ready to Run)
 ScrcpyDock for Windows comes pre-bundled with official `scrcpy`, `adb`, SDL2, and FFmpeg libraries.
 
-1. Download **`ScrcpyDock-v1.0.0-windows-setup-x64.exe`** (Installer) or **`ScrcpyDock-v1.0.0-windows-portable-x64.zip`** (Portable) from [Releases](https://github.com/Mufe3/ScrcpyDock/releases).
+1. Download **`ScrcpyDock-v1.1.0-windows-setup-x64.exe`** (Installer) or **`ScrcpyDock-v1.1.0-windows-portable-x64.zip`** (Portable) from [Releases](https://github.com/Mufe3/ScrcpyDock/releases).
 2. Enable **USB Debugging** on your Android device:
    - Open `Settings > About Phone` and tap **Build Number** 7 times.
    - Open `Developer Options` and enable **USB Debugging**.

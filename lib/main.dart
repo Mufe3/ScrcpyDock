@@ -279,6 +279,21 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
   bool _chkPowerOffOnClose = false;
   bool _chkRecordScreen = false;
   bool _chkAutoFitAspectRatio = true;
+  bool _chkAutoMirrorOnConnect = false;
+  bool _broadcastControl = false;
+  String _virtualDisplaySize = '1920x1080/240';
+  String _virtualDisplayAppPackage = '';
+  final Map<String, String> _deviceAliases = {};
+  final Map<String, ({int level, double tempC, bool isCharging})> _deviceBatteryInfo = {};
+  final Set<String> _knownOnlineSerials = {};
+  final TextEditingController _quickSendController = TextEditingController();
+
+  String _getDeviceDisplayName(DeviceInfo? dev, String serial) {
+    final alias = _deviceAliases[serial]?.trim();
+    if (alias != null && alias.isNotEmpty) return alias;
+    if (dev != null && dev.model.isNotEmpty) return dev.model;
+    return serial.isNotEmpty ? serial : 'Device';
+  }
   final Map<int, Size> _lastObservedWindowSizes = {};
   final Map<int, DateTime> _lastResizeTimes = {};
   final Map<int, bool> _lastResizeAxis = {};
@@ -491,6 +506,7 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
     _pairingHostController.dispose();
     _pairingCodeController.dispose();
     _pairingConnectPortController.dispose();
+    _quickSendController.dispose();
     super.dispose();
   }
 
@@ -1340,9 +1356,8 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
                                             final isMirrorOpen = _activeScrcpyProcesses.containsKey(d.serial) ||
                                                 (d.serial == _selectedDeviceSerial && _scrcpyProcess != null) ||
                                                 (_deviceHwnds.containsKey(d.serial) && _deviceHwnds[d.serial] != 0);
-                                            final label = d.model.isNotEmpty
-                                                ? '${d.model} (${d.isWifi ? "Wi-Fi" : "USB"})'
-                                                : '${d.serial} (${d.isWifi ? "Wi-Fi" : "USB"})';
+                                            final displayName = _getDeviceDisplayName(d, d.serial);
+                                            final label = '$displayName (${d.isWifi ? "Wi-Fi" : "USB"})';
 
                                             return Row(
                                               mainAxisSize: MainAxisSize.min,
@@ -1400,9 +1415,8 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
                                               (d.serial == _selectedDeviceSerial && _scrcpyProcess != null) ||
                                               (_deviceHwnds.containsKey(d.serial) && _deviceHwnds[d.serial] != 0);
                                           final isSelected = d.serial == _selectedDeviceSerial;
-                                          final label = d.model.isNotEmpty
-                                              ? '${d.model} (${d.isWifi ? "Wi-Fi" : "USB"})'
-                                              : '${d.serial} (${d.isWifi ? "Wi-Fi" : "USB"})';
+                                          final displayName = _getDeviceDisplayName(d, d.serial);
+                                          final label = '$displayName (${d.isWifi ? "Wi-Fi" : "USB"})';
 
                                           return DropdownMenuItem<String>(
                                             value: d.serial,
@@ -1475,8 +1489,9 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
                                             setState(() {
                                               _selectedDeviceSerial = val;
                                               final dev = _connectedDevicesList.where((d) => d.serial == val).firstOrNull;
-                                              _connectedDeviceName = dev != null && dev.model.isNotEmpty ? dev.model : val;
+                                              _connectedDeviceName = _getDeviceDisplayName(dev, val);
                                             });
+                                            _fetchBatteryInfoForSerial(val);
                                           }
                                         },
                                       ),
@@ -1591,6 +1606,44 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
                                   ),
                                   const SizedBox(width: 4),
                                 ],
+                                if (totalMirrorsOpen <= 1 && _deviceBatteryInfo.containsKey(_selectedDeviceSerial)) ...[
+                                  Builder(
+                                    builder: (_) {
+                                      final bat = _deviceBatteryInfo[_selectedDeviceSerial]!;
+                                      final isHot = bat.tempC >= 42.0;
+                                      final isLow = bat.level <= 20;
+                                      final Color pillColor = (isHot || bat.level <= 15)
+                                          ? const Color(0xFFF85149)
+                                          : ((bat.tempC >= 39.0 || isLow)
+                                              ? const Color(0xFFD29922)
+                                              : const Color(0xFF3FB950));
+                                      return Container(
+                                        margin: const EdgeInsets.only(right: 4),
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                        decoration: BoxDecoration(
+                                          color: pillColor.withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: pillColor.withValues(alpha: 0.35), width: 0.7),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              bat.isCharging ? Icons.battery_charging_full_rounded : Icons.battery_std_rounded,
+                                              size: 9.5,
+                                              color: pillColor,
+                                            ),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              bat.tempC > 0 ? '${bat.level}% · ${bat.tempC.toStringAsFixed(0)}°C' : '${bat.level}%',
+                                              style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: pillColor),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
                                 InkWell(
                                   onTap: _checkAdbConnection,
                                   borderRadius: BorderRadius.circular(4),
@@ -1609,6 +1662,32 @@ class _DashboardPanelState extends State<DashboardPanel> with WindowListener {
                             ),
                           ],
                         ),
+                        if (_connectedDevicesList.any((d) => d.state == 'unauthorized')) ...[
+                          const SizedBox(height: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0x1FD29922),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0x66D29922), width: 0.8),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.warning_amber_rounded, size: 13, color: Color(0xFFD29922)),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    tr(
+                                      'Phone unauthorized — tap "Allow USB Debugging" on your phone screen.',
+                                      'HP belum diizinkan — ketuk "Izinkan USB Debugging" di layar HP kamu.',
+                                    ),
+                                    style: TextStyle(fontSize: 9, color: t.textPrimary, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 6),
 
                         // Primary Mirroring Action Button

@@ -386,6 +386,16 @@ extension _DeviceActionsExt on _DashboardPanelState {
   }
 
 
+  List<String> _getTargetSerialsForAction() {
+    if (_broadcastControl) {
+      final online = _connectedDevicesList.where((d) => d.state == 'device').map((d) => d.serial).toList();
+      if (online.isNotEmpty) return online;
+    }
+    if (_selectedDeviceSerial.isNotEmpty) return [_selectedDeviceSerial];
+    if (_connectedDevices.isNotEmpty) return [_connectedDevices.first];
+    return [];
+  }
+
   void _kirimPerintah(String perintah) async {
     try {
       List<String> args = [];
@@ -400,9 +410,13 @@ extension _DeviceActionsExt on _DashboardPanelState {
       } else if (perintah == "POWER_MENU") {
         args = ['shell', 'input', 'keyevent', '--longpress', '26'];
       } else if (perintah == "NOTIF") {
-        await Process.run(adbExePath, _withSerial(['shell', 'cmd', 'statusbar', 'expand-notifications']));
-        await Process.run(adbExePath, _withSerial(['shell', 'service', 'call', 'statusbar', '1']));
-        _sendScrcpyNotifShortcut();
+        final targets = _getTargetSerialsForAction();
+        if (targets.isEmpty) return;
+        await Future.wait(targets.map((s) async {
+          await Process.run(adbExePath, ['-s', s, 'shell', 'cmd', 'statusbar', 'expand-notifications']);
+          await Process.run(adbExePath, ['-s', s, 'shell', 'service', 'call', 'statusbar', '1']);
+        }));
+        if (!_broadcastControl) _sendScrcpyNotifShortcut();
         _focusScrcpyWindow();
         return;
       } else if (perintah == "VOL_UP") {
@@ -414,12 +428,317 @@ extension _DeviceActionsExt on _DashboardPanelState {
       }
 
       if (args.isNotEmpty) {
-        await Process.run(adbExePath, _withSerial(args));
+        final targets = _getTargetSerialsForAction();
+        if (targets.isEmpty) {
+          await Process.run(adbExePath, _withSerial(args));
+        } else {
+          await Future.wait(targets.map((s) => Process.run(adbExePath, ['-s', s, ...args])));
+        }
         _focusScrcpyWindow();
       }
     } catch (e) {
       debugPrint("Gagal kirim perintah $perintah: $e");
     }
+  }
+
+  Future<void> _openUrlOrSendText({required bool asUrl}) async {
+    final raw = _quickSendController.text.trim();
+    if (raw.isEmpty) {
+      _showToast(tr('Type a link or text first', 'Ketik link atau teks terlebih dahulu'));
+      return;
+    }
+    final targets = _getTargetSerialsForAction();
+    if (targets.isEmpty) {
+      _showToast(tr('No Android device connected', 'Tidak ada perangkat Android terhubung'));
+      return;
+    }
+
+    try {
+      if (asUrl) {
+        final url = (raw.startsWith('http://') || raw.startsWith('https://')) ? raw : 'https://$raw';
+        await Future.wait(targets.map((s) => Process.run(
+              adbExePath,
+              ['-s', s, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', url],
+            )));
+        _showToast(tr('Opened link on ${targets.length} device(s)', 'Link dibuka di ${targets.length} perangkat'));
+      } else {
+        final escaped = raw.replaceAll(' ', '%s').replaceAll('"', r'\"');
+        await Future.wait(targets.map((s) => Process.run(
+              adbExePath,
+              ['-s', s, 'shell', 'input', 'text', escaped],
+            )));
+        _showToast(tr('Text sent to ${targets.length} device(s)', 'Teks dikirim ke ${targets.length} perangkat'));
+      }
+      _quickSendController.clear();
+      _focusScrcpyWindow();
+    } catch (e) {
+      _showToast(tr('Failed: $e', 'Gagal: $e'));
+    }
+  }
+
+  Future<void> _showAppLauncherDialog({bool pickForVirtualDisplay = false}) async {
+    final targets = _getTargetSerialsForAction();
+    if (targets.isEmpty) {
+      _showToast(tr('Connect a device first to browse apps', 'Hubungkan perangkat dulu untuk melihat aplikasi'));
+      return;
+    }
+    final primarySerial = targets.first;
+    _showToast(tr('Loading installed apps...', 'Memuat daftar aplikasi...'));
+
+    List<String> packages = [];
+    try {
+      final res = await Process.run(adbExePath, ['-s', primarySerial, 'shell', 'pm', 'list', 'packages', '-3'])
+          .timeout(const Duration(seconds: 5));
+      packages = res.stdout
+          .toString()
+          .split('\n')
+          .map((l) => l.trim().replaceFirst('package:', ''))
+          .where((p) => p.isNotEmpty)
+          .toList()
+        ..sort();
+    } catch (_) {}
+
+    if (!mounted) return;
+    String query = '';
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final filtered = query.isEmpty
+                ? packages
+                : packages.where((p) => p.toLowerCase().contains(query.toLowerCase())).toList();
+
+            return Dialog(
+              backgroundColor: t.bgCard,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: t.borderPrimary),
+              ),
+              child: Container(
+                width: 280,
+                height: 360,
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.apps_rounded, size: 15, color: t.brandPrimary),
+                            const SizedBox(width: 6),
+                            Text(
+                              pickForVirtualDisplay
+                                  ? tr('Pick App for Virtual Display', 'Pilih Aplikasi Layar Virtual')
+                                  : tr('Quick App Launcher', 'Buka Aplikasi Cepat'),
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: t.textPrimary),
+                            ),
+                          ],
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.pop(ctx),
+                          child: Icon(Icons.close_rounded, size: 16, color: t.textSecondary),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      onChanged: (v) => setDialogState(() => query = v),
+                      style: TextStyle(fontSize: 11, color: t.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: tr('Search package (e.g. whatsapp, tiktok)...', 'Cari aplikasi (mis. whatsapp, tiktok)...'),
+                        hintStyle: TextStyle(fontSize: 10, color: t.textMuted),
+                        prefixIcon: Icon(Icons.search_rounded, size: 14, color: t.textSecondary),
+                        isDense: true,
+                        filled: true,
+                        fillColor: t.inputFill,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(6),
+                          borderSide: BorderSide(color: t.borderPrimary),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: filtered.isEmpty
+                          ? Center(
+                              child: Text(
+                                tr('No apps found', 'Aplikasi tidak ditemukan'),
+                                style: TextStyle(fontSize: 10.5, color: t.textSecondary),
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) => Divider(height: 1, color: t.divider),
+                              itemBuilder: (_, i) {
+                                final pkg = filtered[i];
+                                final shortName = pkg.split('.').last;
+                                final prettyName = shortName.isNotEmpty
+                                    ? '${shortName[0].toUpperCase()}${shortName.substring(1)}'
+                                    : pkg;
+                                return InkWell(
+                                  onTap: () async {
+                                    Navigator.pop(ctx);
+                                    if (pickForVirtualDisplay) {
+                                      _updateState(() => _virtualDisplayAppPackage = pkg);
+                                      _saveUserSettings();
+                                      if (_scrcpyMode == 'virtual' && (_scrcpyProcess != null || _activeScrcpyProcesses.isNotEmpty)) {
+                                        _showToast(tr('Opening $prettyName on Virtual Display...', 'Membuka $prettyName di Layar Virtual...'));
+                                        await _stopAllMirroring();
+                                        await Future.delayed(const Duration(milliseconds: 250));
+                                        _startMirroring();
+                                      } else {
+                                        _showToast(tr('Selected $prettyName — starting Virtual Display...', '$prettyName dipilih — membuka Layar Virtual...'));
+                                        _startMirroring();
+                                      }
+                                      return;
+                                    }
+                                    await Future.wait(targets.map((s) => Process.run(
+                                          adbExePath,
+                                          ['-s', s, 'shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1'],
+                                        )));
+                                    _showToast(tr('Launching $prettyName...', 'Membuka $prettyName...'));
+                                    _focusScrcpyWindow();
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          pickForVirtualDisplay ? Icons.desktop_windows_outlined : Icons.play_arrow_rounded,
+                                          size: 14,
+                                          color: t.brandPrimary,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                prettyName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: t.textPrimary),
+                                              ),
+                                              Text(
+                                                pkg,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(fontSize: 8.5, color: t.textMuted),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showRenameDeviceDialog(DeviceInfo dev) {
+    final controller = TextEditingController(text: _deviceAliases[dev.serial] ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: t.bgCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: t.borderPrimary),
+        ),
+        title: Text(
+          tr('Rename Device Alias', 'Beri Nama Alias Perangkat'),
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.textPrimary),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${dev.model.isNotEmpty ? dev.model : dev.serial} (${dev.serial})',
+              style: TextStyle(fontSize: 9.5, color: t.textSecondary),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              style: TextStyle(fontSize: 11.5, color: t.textPrimary),
+              decoration: InputDecoration(
+                hintText: tr('e.g., Main Phone, Live Cam, Tablet...', 'Mis. HP Utama, HP Live, Tablet...'),
+                hintStyle: TextStyle(fontSize: 10.5, color: t.textMuted),
+                isDense: true,
+                filled: true,
+                fillColor: t.inputFill,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: BorderSide(color: t.borderPrimary),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (_deviceAliases.containsKey(dev.serial))
+            TextButton(
+              onPressed: () {
+                _updateState(() {
+                  _deviceAliases.remove(dev.serial);
+                  if (_selectedDeviceSerial == dev.serial) {
+                    _connectedDeviceName = _getDeviceDisplayName(dev, dev.serial);
+                  }
+                });
+                _saveUserSettings();
+                Navigator.pop(ctx);
+                _showToast(tr('Device alias reset', 'Nama alias direset'));
+              },
+              child: Text(tr('Reset', 'Reset'), style: const TextStyle(fontSize: 11, color: Color(0xFFF85149))),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(tr('Cancel', 'Batal'), style: TextStyle(fontSize: 11, color: t.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final name = controller.text.trim();
+              _updateState(() {
+                if (name.isEmpty) {
+                  _deviceAliases.remove(dev.serial);
+                } else {
+                  _deviceAliases[dev.serial] = name;
+                }
+                if (_selectedDeviceSerial == dev.serial) {
+                  _connectedDeviceName = _getDeviceDisplayName(dev, dev.serial);
+                }
+              });
+              _saveUserSettings();
+              Navigator.pop(ctx);
+              _showToast(tr('Device alias saved', 'Nama alias disimpan'));
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: t.brandPrimary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              minimumSize: Size.zero,
+            ),
+            child: Text(tr('Save', 'Simpan'), style: const TextStyle(fontSize: 11)),
+          ),
+        ],
+      ),
+    );
   }
 
 

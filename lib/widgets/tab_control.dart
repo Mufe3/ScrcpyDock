@@ -173,10 +173,55 @@ extension _TabControlExt on _DashboardPanelState {
         _buildModeOperasiSection(),
         const SizedBox(height: 10),
 
-        // 2. Navigasi HP
-        Text(
-          tr('SYSTEM NAVIGATION', 'NAVIGASI SISTEM'),
-          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: t.textSecondary, letterSpacing: 0.6),
+        // 2. Navigasi HP + Broadcast Toggle
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              tr('SYSTEM NAVIGATION', 'NAVIGASI SISTEM'),
+              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: t.textSecondary, letterSpacing: 0.6),
+            ),
+            InkWell(
+              onTap: () {
+                _updateState(() => _broadcastControl = !_broadcastControl);
+                _saveUserSettings();
+                _showToast(_broadcastControl
+                    ? tr('Broadcast ON — Controls sent to ALL online devices', 'Broadcast AKTIF — Kontrol dikirim ke SEMUA perangkat online')
+                    : tr('Broadcast OFF — Controls sent to selected device only', 'Broadcast MATI — Kontrol hanya ke perangkat terpilih'));
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: _broadcastControl ? const Color(0x262F81F7) : t.bgModeBox,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _broadcastControl ? t.brandPrimary : t.borderPrimary,
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _broadcastControl ? Icons.podcasts_rounded : Icons.smartphone_rounded,
+                      size: 10,
+                      color: _broadcastControl ? t.brandPrimary : t.textSecondary,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      _broadcastControl ? tr('All Devices', 'Semua HP') : tr('1 Device', '1 HP'),
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w700,
+                        color: _broadcastControl ? t.brandPrimary : t.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 5),
         Row(
@@ -328,6 +373,65 @@ extension _TabControlExt on _DashboardPanelState {
             ),
           ],
         ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: _buildActionChipButton(
+                icon: Icons.apps_rounded,
+                label: tr('Quick App Launcher', 'Buka Aplikasi Cepat'),
+                onTap: _showAppLauncherDialog,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // 5. Kirim Teks / Buka Link Cepat ke HP
+        Text(
+          tr('QUICK LINK & TEXT TO PHONE', 'BUKA LINK & KIRIM TEKS KE HP'),
+          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: t.textSecondary, letterSpacing: 0.6),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _quickSendController,
+                style: TextStyle(fontSize: 10.5, color: t.textPrimary),
+                onSubmitted: (v) => _openUrlOrSendText(asUrl: v.contains('.') && !v.contains(' ')),
+                decoration: InputDecoration(
+                  hintText: tr('https://... or text', 'https://... atau teks'),
+                  hintStyle: TextStyle(fontSize: 9.5, color: t.textMuted),
+                  isDense: true,
+                  filled: true,
+                  fillColor: t.inputFill,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: BorderSide(color: t.borderPrimary),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: BorderSide(color: t.borderPrimary),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 5),
+            _buildMiniIconButton(
+              icon: Icons.open_in_browser_rounded,
+              tooltip: tr('Open URL on Phone', 'Buka Link di HP'),
+              onTap: () => _openUrlOrSendText(asUrl: true),
+            ),
+            const SizedBox(width: 4),
+            _buildMiniIconButton(
+              icon: Icons.send_rounded,
+              tooltip: tr('Type Text on Phone', 'Ketik Teks ke HP'),
+              onTap: () => _openUrlOrSendText(asUrl: false),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -422,17 +526,160 @@ extension _TabControlExt on _DashboardPanelState {
           child: Row(
             children: [
               _buildModeChip('screen', Icons.phone_android_outlined, tr('Screen', 'Layar')),
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
+              _buildModeChip('virtual', Icons.desktop_windows_outlined, 'Virtual'),
+              const SizedBox(width: 3),
               _buildModeChip('camera', Icons.videocam_outlined, 'Webcam'),
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
               _buildModeChip('audio', Icons.mic_none_outlined, 'Mic'),
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
               _buildModeChip('otg', Icons.sports_esports_outlined, 'OTG'),
             ],
           ),
         ),
 
         // Sub-Pengaturan Mode Aktif
+        if (_scrcpyMode == 'virtual') ...[
+          const SizedBox(height: 7),
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: t.bgCard,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: t.borderPrimary),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.desktop_windows_outlined, size: 14, color: Color(0xFF58A6FF)),
+                        const SizedBox(width: 5),
+                        Text(
+                          tr('Virtual Display (PC)', 'Layar Virtual (PC)'),
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: t.textPrimary),
+                        ),
+                      ],
+                    ),
+                    InkWell(
+                      onTap: () => _switchScrcpyMode('screen'),
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        child: Text(
+                          tr('To Screen', 'Ke Layar'),
+                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: t.brandPrimary),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    for (final preset in const [
+                      ('1920x1080/240', '1080p HD'),
+                      ('1280x720/200', '720p'),
+                      ('1080x1920/320', 'Portrait'),
+                    ]) ...[
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            _updateState(() => _virtualDisplaySize = preset.$1);
+                            _saveUserSettings();
+                          },
+                          borderRadius: BorderRadius.circular(5),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _virtualDisplaySize == preset.$1 ? t.brandPrimary : t.bgSegmentInactive,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: _virtualDisplaySize == preset.$1 ? t.brandPrimary : t.borderPrimary,
+                              ),
+                            ),
+                            child: Text(
+                              preset.$2,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                color: _virtualDisplaySize == preset.$1 ? Colors.white : t.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _showAppLauncherDialog(pickForVirtualDisplay: true),
+                        borderRadius: BorderRadius.circular(5),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: t.bgButton,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: _virtualDisplayAppPackage.isNotEmpty ? t.brandPrimary : t.borderPrimary,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.apps_rounded,
+                                size: 13,
+                                color: _virtualDisplayAppPackage.isNotEmpty ? t.brandPrimary : t.textSecondary,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  _virtualDisplayAppPackage.isNotEmpty
+                                      ? _virtualDisplayAppPackage
+                                      : tr('Pick App to Launch (Recommended)', 'Pilih Aplikasi untuk Dibuka (Disarankan)'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _virtualDisplayAppPackage.isNotEmpty ? t.textPrimary : t.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded, size: 14, color: t.textMuted),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_virtualDisplayAppPackage.isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      _buildMiniIconButton(
+                        icon: Icons.close_rounded,
+                        tooltip: tr('Clear selected app', 'Hapus pilihan aplikasi'),
+                        size: 27,
+                        iconSize: 13,
+                        onTap: () {
+                          _updateState(() => _virtualDisplayAppPackage = '');
+                          _saveUserSettings();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         if (_scrcpyMode == 'camera') ...[
           const SizedBox(height: 7),
           Container(

@@ -69,9 +69,26 @@ void main() {
 
     // Verify Mode Operasi in Tab Kontrol
     expect(find.text('MODE OPERASI (1-KLIK)'), findsOneWidget);
+    expect(find.text('Virtual'), findsOneWidget);
     expect(find.text('Webcam'), findsOneWidget);
     expect(find.text('Mic'), findsOneWidget);
     expect(find.text('OTG'), findsOneWidget);
+    expect(find.text('1 HP'), findsOneWidget);
+
+    // Test Broadcast toggle
+    await tester.tap(find.text('1 HP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semua HP'), findsOneWidget);
+    await tester.tap(find.text('Semua HP'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 HP'), findsOneWidget);
+
+    // Switch to Virtual Display mode
+    await tester.tap(find.text('Virtual'));
+    await tester.pumpAndSettle();
+    expect(find.text('Layar Virtual (PC)'), findsOneWidget);
+    await tester.tap(find.text('Ke Layar'));
+    await tester.pumpAndSettle();
 
     // Switch to OTG mode in Tab Kontrol
     await tester.tap(find.text('OTG'));
@@ -195,7 +212,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('ScrcpyDock'), findsWidgets);
-    expect(find.text('v1.0.0'), findsOneWidget);
+    expect(find.text('v1.1.0'), findsOneWidget);
     expect(find.text('Donasi'), findsOneWidget);
     expect(find.text('Rekaman'), findsOneWidget);
 

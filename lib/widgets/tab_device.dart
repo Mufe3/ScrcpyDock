@@ -188,13 +188,33 @@ extension _TabDeviceExt on _DashboardPanelState {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              dev.model.isNotEmpty ? dev.model : dev.serial,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected ? (_isDarkMode ? Colors.white : const Color(0xFF0969DA)) : t.textPrimary,
-                              ),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _getDeviceDisplayName(dev, dev.serial),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isSelected ? (_isDarkMode ? Colors.white : const Color(0xFF0969DA)) : t.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Tooltip(
+                                  message: tr('Rename device alias', 'Ubah nama alias perangkat'),
+                                  child: InkWell(
+                                    onTap: () => _showRenameDeviceDialog(dev),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(2),
+                                      child: Icon(Icons.edit_outlined, size: 11.5, color: t.textMuted),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 1),
                             Text(

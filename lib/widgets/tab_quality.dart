@@ -253,6 +253,16 @@ extension _TabQualityExt on _DashboardPanelState {
                   }
                 },
               ),
+              Divider(height: 1, color: t.divider),
+              _buildCheckboxItem(
+                tr('Auto-Mirror on Connect', 'Auto-Mirror saat HP Terhubung'),
+                '',
+                _chkAutoMirrorOnConnect,
+                (val) {
+                  _updateState(() => _chkAutoMirrorOnConnect = val ?? false);
+                  _saveUserSettings();
+                },
+              ),
             ],
           ),
         ),

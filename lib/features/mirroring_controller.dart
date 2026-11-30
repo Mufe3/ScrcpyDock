@@ -14,6 +14,32 @@ extension _MirroringControllerExt on _DashboardPanelState {
   }
 
 
+  Future<void> _fetchBatteryInfoForSerial(String serial) async {
+    if (serial.isEmpty || Platform.environment['FLUTTER_TEST'] == 'true') return;
+    try {
+      final res = await Process.run(adbExePath, ['-s', serial, 'shell', 'dumpsys', 'battery'])
+          .timeout(const Duration(seconds: 2));
+      final out = res.stdout.toString();
+      final levelMatch = RegExp(r'level:\s*(\d+)').firstMatch(out);
+      final tempMatch = RegExp(r'temperature:\s*(\d+)').firstMatch(out);
+      final statusMatch = RegExp(r'status:\s*(\d+)').firstMatch(out);
+      if (levelMatch != null) {
+        final level = int.tryParse(levelMatch.group(1)!) ?? 0;
+        final rawTemp = tempMatch != null ? (int.tryParse(tempMatch.group(1)!) ?? 0) : 0;
+        final status = statusMatch != null ? (int.tryParse(statusMatch.group(1)!) ?? 0) : 0;
+        final info = (level: level, tempC: rawTemp / 10.0, isCharging: status == 2 || status == 5);
+        final prev = _deviceBatteryInfo[serial];
+        if (prev == null || prev.level != info.level || (prev.tempC - info.tempC).abs() >= 0.5 || prev.isCharging != info.isCharging) {
+          if (mounted) {
+            _updateState(() {
+              _deviceBatteryInfo[serial] = info;
+            });
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   void _checkAdbConnection() async {
     try {
       final result = await Process.run(adbExePath, ['devices', '-l']);
@@ -47,23 +73,45 @@ extension _MirroringControllerExt on _DashboardPanelState {
       }
 
       if (mounted) {
+        final currentOnline = devList.where((d) => d.state == 'device').map((d) => d.serial).toSet();
+        final newlyConnected = currentOnline.difference(_knownOnlineSerials);
+        _knownOnlineSerials
+          ..clear()
+          ..addAll(currentOnline);
+
         _updateState(() {
           _connectedDevicesList = devList;
           _connectedDevices = devList.map((d) => d.serial).toList();
-          final isConnected = devList.any((d) => d.state == 'device');
+          final isConnected = currentOnline.isNotEmpty;
           _connectionStatus = isConnected ? 'Connected' : 'Disconnected';
           _isWifiConnected = devList.any((d) => d.isWifi && d.state == 'device');
           if (!_connectedDevices.contains(_selectedDeviceSerial)) {
             _selectedDeviceSerial = _connectedDevices.isNotEmpty ? _connectedDevices.first : '';
           }
           final currentDev = devList.where((d) => d.serial == _selectedDeviceSerial).firstOrNull;
-          _connectedDeviceName = currentDev != null
-              ? (currentDev.model.isNotEmpty ? currentDev.model : currentDev.serial)
-              : _selectedDeviceSerial;
+          _connectedDeviceName = _selectedDeviceSerial.isNotEmpty
+              ? _getDeviceDisplayName(currentDev, _selectedDeviceSerial)
+              : '';
         });
-        if (devList.any((d) => d.state == 'device')) {
+
+        if (currentOnline.isNotEmpty) {
           _updateDeviceResolution();
           _detectNetworkInfo();
+          if (_selectedDeviceSerial.isNotEmpty && currentOnline.contains(_selectedDeviceSerial)) {
+            _fetchBatteryInfoForSerial(_selectedDeviceSerial);
+          }
+          // Auto-Mirror saat perangkat baru terhubung
+          if (_chkAutoMirrorOnConnect && newlyConnected.isNotEmpty && Platform.environment['FLUTTER_TEST'] != 'true') {
+            for (final serial in newlyConnected) {
+              if (_activeScrcpyProcesses.containsKey(serial)) continue;
+              if (_scrcpyProcess == null && _activeScrcpyProcesses.isEmpty) {
+                _selectedDeviceSerial = serial;
+                _startMirroring();
+              } else {
+                _toggleMirrorSingleDevice(serial);
+              }
+            }
+          }
         }
       }
     } catch (e) {
@@ -80,7 +128,7 @@ extension _MirroringControllerExt on _DashboardPanelState {
   }
 
   String _getDeviceWindowTitle(DeviceInfo? dev, String serial) {
-    final model = dev != null && dev.model.isNotEmpty ? dev.model : (serial.isNotEmpty ? serial : 'Device');
+    final model = _getDeviceDisplayName(dev, serial);
     final isWifi = (dev != null && dev.isWifi) || serial.contains(':');
     if (isWifi) {
       return 'Scrcpy [$model ($serial)]';
@@ -117,7 +165,24 @@ extension _MirroringControllerExt on _DashboardPanelState {
 
     List<String> args = [];
 
-    if (_scrcpyMode == 'camera') {
+    if (_scrcpyMode == 'virtual') {
+      // 0. MODE VIRTUAL DISPLAY (Layar Desktop Android Terpisah — Scrcpy 3.0+)
+      args = [
+        "--new-display=$_virtualDisplaySize",
+        "--video-bit-rate", "${_selectedBitrate}M",
+        "--max-fps", "$_selectedFps",
+        "--shortcut-mod", "lalt,lctrl",
+        "--window-x", startX.toString(),
+        "--window-y", startY.toString(),
+      ];
+      if (_virtualDisplayAppPackage.isNotEmpty) {
+        args.add("--start-app=$_virtualDisplayAppPackage");
+      }
+      if (_selectedCodec == 'h265') args.addAll(["--video-codec", "h265"]);
+      if (_chkAlwaysTop) args.add("--always-on-top");
+      if (!_chkAudioToPC) args.add("--no-audio");
+      if (_chkStayAwake) args.add("--stay-awake");
+    } else if (_scrcpyMode == 'camera') {
       // 1. MODE WEBCAM PC (Format Tegak Bentuk HP)
       final int captureOrientation = _cameraOrientation == 'portrait'
           ? (_cameraFacing == 'front' ? 270 : 90)
@@ -603,6 +668,8 @@ extension _MirroringControllerExt on _DashboardPanelState {
 
   String _getModeLabel(String mode) {
     switch (mode) {
+      case 'virtual':
+        return tr('Virtual', 'Virtual');
       case 'camera':
         return 'Webcam';
       case 'audio':

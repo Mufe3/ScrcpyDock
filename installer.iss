@@ -1,6 +1,6 @@
 #define MyAppName "ScrcpyDock"
 #ifndef MyAppVersion
-  #define MyAppVersion "v1.0.0"
+  #define MyAppVersion "v1.1.0"
 #endif
 #define MyAppPublisher "Mufe3"
 #define MyAppURL "https://github.com/Mufe3/ScrcpyDock"

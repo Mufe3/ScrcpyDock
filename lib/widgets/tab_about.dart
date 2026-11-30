@@ -45,7 +45,7 @@ extension _TabAboutExt on _DashboardPanelState {
                 border: Border.all(color: t.borderSubtle),
               ),
               child: Text(
-                'v1.0.0',
+                'v1.1.0',
                 style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w600, color: t.textSecondary),
               ),
             ),

@@ -32,6 +32,18 @@ extension _SettingsStoreExt on _DashboardPanelState {
         if (data['chkPowerOffOnClose'] is bool) _chkPowerOffOnClose = data['chkPowerOffOnClose'] as bool;
         if (data['chkRecordScreen'] is bool) _chkRecordScreen = data['chkRecordScreen'] as bool;
         if (data['chkAutoFitAspectRatio'] is bool) _chkAutoFitAspectRatio = data['chkAutoFitAspectRatio'] as bool;
+        if (data['chkAutoMirrorOnConnect'] is bool) _chkAutoMirrorOnConnect = data['chkAutoMirrorOnConnect'] as bool;
+        if (data['broadcastControl'] is bool) _broadcastControl = data['broadcastControl'] as bool;
+        if (data['virtualDisplaySize'] is String) _virtualDisplaySize = data['virtualDisplaySize'] as String;
+        if (data['virtualDisplayAppPackage'] is String) _virtualDisplayAppPackage = data['virtualDisplayAppPackage'] as String;
+        if (data['deviceAliases'] is Map) {
+          _deviceAliases.clear();
+          (data['deviceAliases'] as Map).forEach((k, v) {
+            if (k is String && v is String && v.trim().isNotEmpty) {
+              _deviceAliases[k] = v.trim();
+            }
+          });
+        }
 
         if (data['isDockLocked'] is bool) _isDockLocked = data['isDockLocked'] as bool;
         if (data['multiWindowLayout'] is String) _multiWindowLayout = data['multiWindowLayout'] as String;
@@ -74,6 +86,11 @@ extension _SettingsStoreExt on _DashboardPanelState {
         'chkPowerOffOnClose': _chkPowerOffOnClose,
         'chkRecordScreen': _chkRecordScreen,
         'chkAutoFitAspectRatio': _chkAutoFitAspectRatio,
+        'chkAutoMirrorOnConnect': _chkAutoMirrorOnConnect,
+        'broadcastControl': _broadcastControl,
+        'virtualDisplaySize': _virtualDisplaySize,
+        'virtualDisplayAppPackage': _virtualDisplayAppPackage,
+        'deviceAliases': _deviceAliases,
         'isDockLocked': _isDockLocked,
         'multiWindowLayout': _multiWindowLayout,
         if (pos != null) 'panelX': pos.dx,

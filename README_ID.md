@@ -71,7 +71,7 @@ Kamu bisa mengatur kualitas tampilan, audio, mikrofon PC, mode webcam HD, kontro
 ### Windows (Sudah Termasuk Binari — Langsung Pakai)
 ScrcpyDock versi Windows sudah dilengkapi binari resmi `scrcpy`, `adb`, SDL2, dan codec FFmpeg.
 
-1. Unduh **`ScrcpyDock-v1.0.0-windows-setup-x64.exe`** (Installer) atau **`ScrcpyDock-v1.0.0-windows-portable-x64.zip`** (Portabel) dari halaman [Releases](https://github.com/Mufe3/ScrcpyDock/releases).
+1. Unduh **`ScrcpyDock-v1.1.0-windows-setup-x64.exe`** (Installer) atau **`ScrcpyDock-v1.1.0-windows-portable-x64.zip`** (Portabel) dari halaman [Releases](https://github.com/Mufe3/ScrcpyDock/releases).
 2. Aktifkan **USB Debugging** di perangkat Android kamu:
    - Buka `Pengaturan > Tentang Ponsel` lalu ketuk **Nomor Bentukan (Build Number)** sebanyak 7 kali.
    - Buka `Opsi Pengembang (Developer Options)` dan aktifkan **USB Debugging**.
