@@ -26,6 +26,9 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Run Static Analysis
+        run: flutter analyze
+
       - name: Run Smoke Tests
         run: flutter test
 
@@ -73,6 +76,9 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Remove Windows-Only Bundled Binaries
+        run: rm -f assets/*.exe assets/*.dll assets/scrcpy-server assets/app_icon.ico
+
       - name: Build Linux Application
         run: flutter build linux --release
 
@@ -103,6 +109,9 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Remove Windows-Only Bundled Binaries
+        run: rm -f assets/*.exe assets/*.dll assets/scrcpy-server assets/app_icon.ico
+
       - name: Build macOS Application
         run: flutter build macos --release
 
@@ -121,6 +130,7 @@ jobs:
   publish-release:
     name: Publish Multi-Platform GitHub Release
     needs: [build-windows, build-linux, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - name: Download All Platform Artifacts
@@ -171,11 +181,12 @@ jobs:
             ---
 
             ### ✨ Key Features
-            - 🎯 **Magnetic Window Docking**: Automatically attaches Scrcpy right next to the panel.
-            - ⚡ **Zero-Latency USB & Wi-Fi Mirroring**: High FPS, custom bitrate, resolution & H.264/H.265.
-            - 📹 **HD Webcam & Studio Mic**: Turn your Android phone into an ultra-sharp PC webcam or microphone.
-            - 🤖 **MacroDock Engine**: Record screen gestures (taps, swipes, delays) and replay infinitely.
-            - 📱 **Multi-Device Grid Runner**: Connect and mirror multiple phones simultaneously in clean grid formation.
+            - 🎯 **Flexible Magnetic Docking**: Auto-attaches Scrcpy next to the panel, with 1-click **Detach/Re-attach**, automatic detach on **Fullscreen (`Alt + F`) / Maximize**, and **Smaller / Fit Panel / Larger** proportional resize controls.
+            - ⚡ **Zero-Latency USB & Wi-Fi Mirroring**: 1-click **Quick Quality Presets** (*Gaming*, *Balanced*, *Wi-Fi Lite*), custom resolution, up to 120 FPS, 4–24 Mbps bitrate, and H.264 / H.265 codecs.
+            - 📹 **1-Click Operation Modes**: Switch seamlessly between **Screen**, **HD Webcam**, **Studio Mic**, and **Hardware OTG** (Free Mouse & FPS Game Lock).
+            - 🤖 **MacroDock Engine**: Record screen gestures (taps, swipes, delays), save to JSON, and replay across multiple devices simultaneously.
+            - 📱 **Multi-Device Smart Layout**: Independent per-device aspect ratio (phones & tablets side-by-side or adaptive grid) without flicker.
+            - 💾 **Auto-Saved Preferences & System Theme**: Remembers quality settings, toggles, language (EN/ID), panel position, and follows your OS Dark/Light theme by default.
             - 🛠️ **Smart Engine Assistant**: Built-in dependency helper for macOS & Linux (`brew` / `apt` commands).
 
             ---

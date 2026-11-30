@@ -1,5 +1,7 @@
 #define MyAppName "ScrcpyDock"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "v1.0.0"
+#endif
 #define MyAppPublisher "Mufe3"
 #define MyAppURL "https://github.com/Mufe3/ScrcpyDock"
 #define MyAppExeName "ScrcpyDock.exe"
@@ -21,7 +23,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=.
-OutputBaseFilename=ScrcpyDock-v1.0.0-windows-setup-x64
+OutputBaseFilename=ScrcpyDock-{#MyAppVersion}-windows-setup-x64
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

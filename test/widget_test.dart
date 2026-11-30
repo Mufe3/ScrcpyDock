@@ -33,6 +33,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
 
+    // Verify Dock / Undock toggle button in header
+    expect(find.byIcon(Icons.link_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.link_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.link_off_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.link_off_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.link_rounded), findsOneWidget);
+
     // Switch to Indonesian mode if default was English
     final isEnInitially = find.text('EN').evaluate().isNotEmpty;
     if (isEnInitially) {
@@ -46,6 +55,9 @@ void main() {
     expect(find.text('Auto-Rotate'), findsOneWidget);
     expect(find.text('Tegak (0°)'), findsOneWidget);
     expect(find.text('Mendatar (90°)'), findsOneWidget);
+    expect(find.text('Perkecil'), findsOneWidget);
+    expect(find.text('Pas Panel'), findsOneWidget);
+    expect(find.text('Perbesar'), findsOneWidget);
     expect(find.text('Rekam Layar'), findsOneWidget);
 
     // Test tapping orientation chip
@@ -90,7 +102,16 @@ void main() {
     await tester.tap(find.text('Kualitas'));
     await tester.pumpAndSettle();
 
-    // Verify automatic behavior options in Tab Kualitas
+    // Verify Quick Presets & automatic behavior options in Tab Kualitas
+    expect(find.text('PRESET CEPAT (1-KLIK)'), findsOneWidget);
+    expect(find.text('Gaming'), findsOneWidget);
+    expect(find.text('Seimbang'), findsOneWidget);
+    expect(find.text('Hemat Wi-Fi'), findsOneWidget);
+    await tester.tap(find.text('Gaming'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seimbang'));
+    await tester.pumpAndSettle();
+
     expect(find.text('RESOLUSI TAMPILAN'), findsOneWidget);
     expect(find.text('FRAME RATE (MAX FPS)'), findsOneWidget);
     expect(find.text('BITRATE STREAMING'), findsOneWidget);

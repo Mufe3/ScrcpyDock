@@ -8,6 +8,27 @@ body:
       value: |
         Thanks for taking the time to report this issue! Please provide as much detail as possible.
 
+  - type: input
+    id: app_version
+    attributes:
+      label: ScrcpyDock Version
+      description: Which version of ScrcpyDock are you using? (Check the About tab)
+      placeholder: "e.g., v1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os_platform
+    attributes:
+      label: Operating System
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+
   - type: textarea
     id: description
     attributes:
@@ -42,11 +63,10 @@ body:
   - type: textarea
     id: environment
     attributes:
-      label: Environment Info
-      description: Windows version, Android phone brand/model, and Android OS version.
+      label: Device & Environment Info
+      description: Android phone/tablet brand, model, and Android OS version.
       placeholder: |
-        - OS: Windows 11 64-bit
-        - Phone: Samsung Galaxy S23 / Xiaomi Poco F4
-        - Android Version: Android 13 / 14
+        - Device: Samsung Galaxy S23 / Xiaomi Poco F4 / Tablet
+        - Android Version: Android 13 / 14 / 15
     validations:
       required: true

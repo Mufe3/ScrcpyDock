@@ -1,12 +1,12 @@
 <div align="center">
 
-  <img src="assets/icon.png" alt="Logo ScrcpyDock" width="100" />
+  <img src="assets/icon.png" alt="Logo ScrcpyDock" width="96" />
 
   # ScrcpyDock
 
   **Panel Kontrol Desktop Ringan & Studio Auto-Docking untuk Scrcpy & Android ADB**
 
-  [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mufe3/ScrcpyDock)
+  [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mufe3/ScrcpyDock/releases)
   [![Framework](https://img.shields.io/badge/Flutter-3.x%20Desktop-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
   [![Engine](https://img.shields.io/badge/Powered%20By-Scrcpy%203.1+-2ECC71?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Genymobile/scrcpy)
   [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
@@ -15,89 +15,117 @@
 
   [English](README.md) • [Bahasa Indonesia](README_ID.md) • [Unduh Rilis](https://github.com/Mufe3/ScrcpyDock/releases) • [Laporkan Masalah](https://github.com/Mufe3/ScrcpyDock/issues)
 
+  <br />
+
+  <img src="docs/preview.jpg" alt="Tampilan Antarmuka ScrcpyDock" width="760" />
+
 </div>
 
 ---
 
 ## ⚡ Mengenal ScrcpyDock
 
-**ScrcpyDock** adalah aplikasi pengendali grafis (GUI) modern untuk [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy). Dibuat menggunakan **engine native C++ Flutter Desktop**, ScrcpyDock secara otomatis menempel rapi (*auto-docking*) di sebelah jendela layar ponsel Android kamu di Windows. Kamu dapat mengontrol kualitas layar, audio, mikrofon HP, perekam makro otomatis, hingga koneksi Wi-Fi nirkabel tanpa perlu mengetik satu pun perintah CMD/terminal.
+**ScrcpyDock** adalah aplikasi pengendali grafis (GUI) desktop modern untuk [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy). Dibangun secara native menggunakan **Flutter Desktop**, ScrcpyDock terbuka instan, sangat ringkas (paket portabel Windows ~20 MB dengan penggunaan RAM ~70–90 MB), dan secara otomatis menempel rapi (*auto-docking*) di samping jendela layar Android kamu.
 
-Berbeda dengan aplikasi GUI lain yang berbasis web/Electron yang memakan RAM besar hingga ratusan megabyte, ScrcpyDock sangat ringkas (ukuran paket portabel hanya ~20 MB), terbuka instan dalam sekejap, dan hanya menggunakan memori RAM di bawah 80 MB.
-
----
-
-## 📊 Perbandingan: Mengapa Memilih ScrcpyDock?
-
-| Fitur / Parameter | **ScrcpyDock** | **Escrcpy** (Electron) | **Scrcpy Bawaan** (CLI) |
-| :--- | :---: | :---: | :---: |
-| **Ukuran Download / File** | **~20 MB** (Portabel) | ~145 MB | ~15 MB |
-| **Penggunaan Memori (RAM)** | **~70 – 90 MB** | 350 – 500 MB | ~50 MB |
-| **Kecepatan Membuka** | **Instan (< 0.5 detik)** | 2 – 4 detik | Instan |
-| **Sistem Auto-Docking** | ✅ **Menempel rapi di samping HP** | ❌ Jendela kaku | ❌ Tidak ada |
-| **Mode Lipat Ramping (48px)**| ✅ **Bisa dilipat satu klik** | ❌ Tidak ada | ❌ Tidak ada |
-| **Perekam Makro Bawaan** | ✅ **Visual Recorder + Loop** | ⚠️ Script manual | ❌ Tidak ada |
-| **Pemindai Wi-Fi (Port 5555)** | ✅ **Pindai otomatis satu klik** | ✅ Ada | ❌ Perintah manual |
-| **Studio Mic & Visualizer** | ✅ **Waveform gelombang suara** | ⚠️ Terbatas | ❌ Hanya flag CLI |
-| **Lisensi & Kebebasan** | 🟢 **100% Bebas & Open Source (MIT)** | ⚠️ Menuju lisensi berbayar | 🟢 Bebas (Apache 2.0) |
+Kamu bisa mengatur kualitas tampilan, audio, mikrofon PC, mode webcam HD, kontrol hardware OTG, mirroring multi-perangkat, koneksi Wi-Fi nirkabel, hingga perekam makro otomatis langsung dari satu panel bersih tanpa mengetik satu pun perintah terminal.
 
 ---
 
 ## ✨ Fitur Unggulan
 
-### 🎛️ 1. Pengendali Ponsel Lengkap
-- Tombol navigasi cepat: Kembali (Back), Beranda (Home), Pindah Aplikasi (App Switcher), Volume Suara, Power, dan Panel Notifikasi.
-- Matikan layar HP saat mirroring tetap aktif di monitor PC (hemat baterai & suhu HP tetap dingin).
-- Sinkronisasi Clipboard: Kirim teks panjang dari PC langsung ke input HP.
-- Tangkapan layar (*Screenshot*) dan rekam video (*MP4*) langsung tersimpan rapi di folder PC.
+### 🎯 1. Sistem Auto-Docking Fleksibel & Kontrol Jendela
+- **Auto-Docking Magnetik**: Jendela layar HP otomatis sejajar rapi di sebelah panel kontrol.
+- **Lepas / Tempel Dock (1-Klik `🔗`)**: Lepas dock kapan saja untuk menggeser layar HP secara bebas (termasuk ke monitor kedua), lalu tempel kembali dengan satu klik.
+- **Auto-Detach Fullscreen & Maximize**: Saat menekan **`Alt + F`** atau maximize layar HP, dock otomatis berhenti menarik posisi jendela dan menyingkir dari atas layar; saat keluar fullscreen, layar HP otomatis menempel kembali.
+- **Kontrol Ukuran Proporsional (`Perkecil` / `Pas Panel` / `Perbesar`)**: Ubah tinggi & lebar layar bersamaan sesuai rasio asli tiap perangkat — HP dan tablet menjaga bentuk proporsionalnya masing-masing secara independen.
+- **Mode Lipat Mini-Dock (48px)**: Lipat panel menjadi bilah vertikal ramping hanya dengan satu klik.
 
-### 📐 2. Kualitas Tampilan & Streaming
-- Preset resolusi instan: Asli Full HD, 1080p, 720p, 480p, atau tentukan lebar/tinggi kustom.
-- Pengaturan Framerate: 30 FPS, 60 FPS, 90 FPS, hingga 120 FPS untuk kebutuhan gaming.
-- Bitrate dinamis: Geser slider mulai dari 2 Mbps hingga 32 Mbps.
-- Dukungan Codec Video: H.264, H.265 (HEVC), dan AV1.
+### 🎛️ 2. Pengendali Ponsel Lengkap & Mode Operasi 1-Klik
+- **Navigasi & Aksi Cepat**: Kembali (Back), Beranda (Home), App Switcher, Kunci Layar, Volume Naik/Turun, Mute, Panel Notifikasi, Menu Power, Install APK, Kirim File, Sinkronisasi Clipboard, Screenshot, dan Rekam Layar MP4 langsung ke PC.
+- **Kontrol Layar & Rotasi**: Matikan layar fisik HP saat mirroring tetap aktif di PC (hemat baterai & suhu HP tetap dingin), serta ganti cepat antara **Auto-Rotate**, **Tegak (0°)**, dan **Mendatar (90°)**.
+- **4 Mode Operasi Instan**:
+  - **Layar (Screen)**: Mirroring standar berlatensi sangat rendah.
+  - **Webcam**: Ubah kamera depan/belakang HP Android menjadi webcam PC berkualitas tajam.
+  - **Mic**: Teruskan audio sistem Android ke PC atau gunakan mikrofon PC sebagai mic HP lengkap dengan visualizer gelombang suara.
+  - **OTG**: Kontrol mouse & keyboard hardware HID dengan mode **Mouse Bebas** dan **Mouse Kunci (Game FPS)**.
 
-### 🎙️ 3. Studio Audio & Mikrofon
-- Teruskan audio sistem Android langsung ke headphone/speaker komputer tanpa delay.
-- Injeksi mikrofon PC ke HP: Gunakan mic PC kamu seolah-olah mic headset di HP.
-- Dilengkapi visualizer gelombang audio (*live waveform*) yang dinamis.
+### 📐 3. Kualitas Tampilan & Preset Cepat 1-Klik
+- **Preset Cepat (1-Klik)**: Pilih instan antara **Gaming** (`1080p • 120fps • 24Mbps • H.265`), **Seimbang** (`1080p • 60fps • 16Mbps • H.264`), dan **Hemat Wi-Fi** (`720p • 30fps • 4Mbps • H.265`).
+- **Pengaturan Detail**: Resolusi (`Original`, `1080p`, `720p`, `480p`), Framerate (`30 / 60 / 90 / 120 FPS`), Bitrate (`4 / 8 / 16 / 24 Mbps`), dan Codec Video (`H.264` / `H.265 HEVC`).
+- **Opsi Perilaku Otomatis**: Matikan layar HP, Always on top, Audio ke PC, Stay awake, Tampilkan sentuhan, Matikan daya saat tutup, Rekam layar otomatis, dan Kunci rasio layar.
 
-### 🤖 4. Studio Otomatisasi Makro
+### 🤖 4. Studio Otomatisasi Makro & Multi-Device Runner
 - Rekam sentuhan, usapan (*swipe*), klik, dan jeda waktu langsung dari layar HP.
-- Simpan rekaman makro dalam file JSON yang dapat digunakan berulang kali.
-- Atur kecepatan putar (0.5x, 1x, 2x, 5x, 10x) dan jumlah pengulangan (*loop*).
-- Multi-Device Runner: Jalankan makro yang sama ke banyak HP sekaligus secara bersamaan!
+- Edit urutan langkah, atur kecepatan putar dan jumlah pengulangan (*loop*), serta simpan/muat file makro JSON.
+- **Multi-Device Runner**: Jalankan makro secara bersamaan di banyak perangkat Android sekaligus.
 
-### 📡 5. ADB Nirkabel & Manajemen Perangkat
-- Pindai jaringan lokal secara otomatis untuk menemukan port ADB Wi-Fi `5555`.
-- Generator barcode QR pairing untuk Android 11+.
-- Ganti perangkat aktif dengan indikator titik status koneksi hijau real-time.
+### 📡 5. Pusat ADB Nirkabel & Personalisasi
+- **5 Metode Sambungan Wi-Fi**: Kode QR Pairing (Android 11+), Auto USB ke Wi-Fi 1-Klik, Pair Android 11+, Manual IP/Port, dan Pemindai Jaringan Lokal (mDNS & port `5555`).
+- **Simpan Pengaturan Otomatis**: Otomatis mengingat kualitas tampilan, toggle perilaku, status dock, bahasa (**ID / EN**), dan posisi terakhir panel.
+- **Tema Mengikuti Sistem**: Otomatis mengikuti tema Gelap/Terang sistem OS secara default, dengan tombol ganti tema manual 1-klik di header.
 
 ---
 
-## 🚀 Panduan Memulai Cepat (Portabel, Tanpa Instalasi)
+## 🚀 Panduan Memulai Cepat
 
-ScrcpyDock sudah dilengkapi dengan binari resmi `scrcpy`, `adb`, dan codec DLL FFmpeg.
+### Windows (Sudah Termasuk Binari — Langsung Pakai)
+ScrcpyDock versi Windows sudah dilengkapi binari resmi `scrcpy`, `adb`, SDL2, dan codec FFmpeg.
 
-1. Unduh file **`ScrcpyDock-v1.0.0-windows-x64.zip`** dari halaman [Releases](https://github.com/Mufe3/ScrcpyDock/releases).
-2. Ekstrak file zip ke folder mana saja di komputer kamu (contoh: `D:\ScrcpyDock`).
-3. Aktifkan **USB Debugging** di ponsel Android kamu:
+1. Unduh **`ScrcpyDock-v1.0.0-windows-setup-x64.exe`** (Installer) atau **`ScrcpyDock-v1.0.0-windows-portable-x64.zip`** (Portabel) dari halaman [Releases](https://github.com/Mufe3/ScrcpyDock/releases).
+2. Aktifkan **USB Debugging** di perangkat Android kamu:
    - Buka `Pengaturan > Tentang Ponsel` lalu ketuk **Nomor Bentukan (Build Number)** sebanyak 7 kali.
-   - Buka menu `Opsi Pengembang (Developer Options)` dan aktifkan **USB Debugging**.
-4. Buka **`ScrcpyDock.exe`** (atau jalankan installer `ScrcpyDock-v1.0.0-windows-setup-x64.exe`) dan klik tombol biru **Mulai Mirroring**!
+   - Buka `Opsi Pengembang (Developer Options)` dan aktifkan **USB Debugging**.
+3. Jalankan **`ScrcpyDock.exe`**, sambungkan perangkat lewat kabel USB (atau Wi-Fi), lalu klik **Mulai Mirroring**.
+
+### macOS & Linux
+1. Pasang `scrcpy` dan `adb` melalui package manager:
+   - **macOS**: `brew install scrcpy android-platform-tools`
+   - **Linux (Ubuntu/Debian)**: `sudo apt install scrcpy adb`
+2. Unduh dan ekstrak paket macOS `.zip` atau Linux `.tar.gz` dari halaman [Releases](https://github.com/Mufe3/ScrcpyDock/releases), lalu jalankan **ScrcpyDock**.
 
 ---
 
-## ⌨️ Tombol Pintas (*Hotkeys*)
+## ⌨️ Tombol Pintas (*Hotkeys* pada Jendela Layar HP)
 
 | Tombol | Aksi |
 | :--- | :--- |
-| **`Alt + D`** | Buka/Tutup Mini-Dock (Lipat ke ukuran 48px) |
+| **`Alt + F`** | Buka/Tutup Fullscreen *(otomatis lepas & tempel balik dock)* |
+| **`Alt + W`** | Rapikan jendela & hapus area hitam di tepi |
+| **`Alt + O`** | Matikan layar fisik HP *(mirroring di PC tetap berjalan)* |
+| **`Shift + Alt + O`** | Nyalakan kembali layar fisik HP |
 | **`Alt + P`** | Tombol Power (Kunci / Nyalakan layar) |
 | **`Alt + B`** | Tombol Kembali (Back) |
 | **`Alt + H`** | Tombol Beranda (Home) |
 | **`Alt + S`** | Buka Recent Apps / App Switcher |
-| **`Alt + O`** | Matikan layar fisik HP (Mirroring PC tetap berjalan) |
+| **`Alt + N`** | Buka Panel Notifikasi |
+| **`Alt + V`** | Tempel teks Clipboard PC ke input HP |
+
+---
+
+## 🛠️ Build dari Source Code
+
+### Prasyarat
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (Flutter 3.x dengan Dart SDK 3.13+)
+- **Windows**: Visual Studio 2022 dengan workload **Desktop development with C++**.
+- **Linux**: `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`.
+- **macOS**: Xcode Command Line Tools.
+
+### Langkah Build
+```bash
+# 1. Clone repositori
+git clone https://github.com/Mufe3/ScrcpyDock.git
+cd ScrcpyDock
+
+# 2. Pasang dependensi
+flutter pub get
+
+# 3. Jalankan mode pengembangan
+flutter run -d windows
+
+# 4. Build paket Release mandiri
+flutter build windows --release
+```
+File executable Windows akan dibuat di `build\windows\x64\runner\Release\`.
 
 ---
 
@@ -119,6 +147,6 @@ Jika ScrcpyDock mempermudah aktivitas harian, pekerjaan, atau streaming kamu, du
 
 ## 📜 Lisensi & Penghargaan
 
-- **Scrcpy**: Didukung oleh mesin hebat [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy) karya Romain Vimont.
-- **Engine**: Dibangun menggunakan [Flutter Desktop](https://flutter.dev).
+- **Scrcpy**: Didukung oleh mesin [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy) karya Romain Vimont.
+- **Framework**: Dibangun menggunakan [Flutter Desktop](https://flutter.dev).
 - **Lisensi**: Dirilis di bawah lisensi resmi [MIT License](LICENSE).
