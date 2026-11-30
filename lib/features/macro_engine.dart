@@ -13,6 +13,9 @@ extension _MacroEngineExt on _DashboardPanelState {
         final w = int.tryParse(match.group(1) ?? '');
         final h = int.tryParse(match.group(2) ?? '');
         if (w != null && h != null && w > 0 && h > 0) {
+          if (_selectedDeviceSerial.isNotEmpty) {
+            _deviceResolutions[_selectedDeviceSerial] = Size(w.toDouble(), h.toDouble());
+          }
           if (mounted) {
             _updateState(() {
               _deviceScreenWidth = w;

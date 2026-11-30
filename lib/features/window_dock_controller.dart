@@ -261,8 +261,11 @@ extension _WindowDockControllerExt on _DashboardPanelState {
       if (serial != null && serial.isNotEmpty) {
         _fetchDeviceResolutionForSerial(serial);
       }
-      // Fallback hanya untuk device utama jika resolusi spesifik belum selesai diambil
-      if ((serial == null || serial == _selectedDeviceSerial) && _deviceScreenWidth > 0 && _deviceScreenHeight > 0) {
+      // Hanya pakai fallback global jika hanya 1 perangkat terhubung agar HP & Tablet tidak pernah tertukar rasio
+      if (_connectedDevicesList.length <= 1 &&
+          (serial == null || serial == _selectedDeviceSerial) &&
+          _deviceScreenWidth > 0 &&
+          _deviceScreenHeight > 0) {
         final maxDim = math.max(_deviceScreenWidth, _deviceScreenHeight).toDouble();
         final minDim = math.min(_deviceScreenWidth, _deviceScreenHeight).toDouble();
         return clientW > clientH ? (maxDim / minDim) : (minDim / maxDim);
@@ -507,6 +510,11 @@ extension _WindowDockControllerExt on _DashboardPanelState {
       await Future.delayed(const Duration(milliseconds: 100));
     }
 
+    final serial = _findSerialForHwnd(hwnd);
+    if (serial != null && serial.isNotEmpty && !_deviceResolutions.containsKey(serial)) {
+      await _fetchDeviceResolutionForSerial(serial);
+    }
+
     final panelSize = await windowManager.getSize();
     final winRect = calloc<RECT>();
     final clientRect = calloc<RECT>();
@@ -562,6 +570,19 @@ extension _WindowDockControllerExt on _DashboardPanelState {
     }
   }
 
+  void _applyAlwaysOnTopToActiveScrcpyWindows(bool alwaysOnTop) {
+    if (!Platform.isWindows || Platform.environment['FLUTTER_TEST'] == 'true') return;
+    final hwnds = <int>{};
+    if (_scrcpyHwnd != 0 && IsWindow(_scrcpyHwnd) != 0) hwnds.add(_scrcpyHwnd);
+    for (final h in _deviceHwnds.values) {
+      if (h != 0 && IsWindow(h) != 0) hwnds.add(h);
+    }
+    final zOrder = alwaysOnTop ? HWND_TOPMOST : HWND_NOTOPMOST;
+    for (final h in hwnds) {
+      SetWindowPos(h, zOrder, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+  }
+
   void _syncScrcpyToPanel() async {
     if (!Platform.isWindows || Platform.environment['FLUTTER_TEST'] == 'true') return;
     if (!_isDockLocked) return;
@@ -572,7 +593,7 @@ extension _WindowDockControllerExt on _DashboardPanelState {
     try {
       final panelPos = await windowManager.getPosition();
       final panelSize = await windowManager.getSize();
-      final zOrder = _chkAlwaysTop ? HWND_TOPMOST : HWND_TOP;
+      final zOrder = _chkAlwaysTop ? HWND_TOPMOST : HWND_NOTOPMOST;
 
       int currentX = (panelPos.dx + panelSize.width - 7 + _gapBetweenWindows).toInt();
       final currentY = panelPos.dy.toInt();
@@ -615,8 +636,20 @@ extension _WindowDockControllerExt on _DashboardPanelState {
             String matchedSerial = '';
             for (var s in _activeScrcpyProcesses.keys) {
               if (!_deviceHwnds.containsKey(s) || _deviceHwnds[s] == 0) {
-                matchedSerial = s;
-                break;
+                final dev = _connectedDevicesList.where((d) => d.serial == s).firstOrNull;
+                final expectedTitle = _getDeviceWindowTitle(dev, s);
+                if (t == expectedTitle || t.contains(s)) {
+                  matchedSerial = s;
+                  break;
+                }
+              }
+            }
+            if (matchedSerial.isEmpty) {
+              for (var s in _activeScrcpyProcesses.keys) {
+                if (!_deviceHwnds.containsKey(s) || _deviceHwnds[s] == 0) {
+                  matchedSerial = s;
+                  break;
+                }
               }
             }
             if (matchedSerial.isNotEmpty) {

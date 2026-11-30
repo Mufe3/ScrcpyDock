@@ -96,6 +96,11 @@ extension _MirroringControllerExt on _DashboardPanelState {
 
         if (currentOnline.isNotEmpty) {
           _updateDeviceResolution();
+          for (final s in currentOnline) {
+            if (!_deviceResolutions.containsKey(s)) {
+              _fetchDeviceResolutionForSerial(s);
+            }
+          }
           _detectNetworkInfo();
           if (_selectedDeviceSerial.isNotEmpty && currentOnline.contains(_selectedDeviceSerial)) {
             _fetchBatteryInfoForSerial(_selectedDeviceSerial);

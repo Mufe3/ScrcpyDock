@@ -207,6 +207,7 @@ extension _TabQualityExt on _DashboardPanelState {
                 _saveUserSettings();
                 if (Platform.environment['FLUTTER_TEST'] != 'true') {
                   await windowManager.setAlwaysOnTop(isChecked);
+                  _applyAlwaysOnTopToActiveScrcpyWindows(isChecked);
                   if (_scrcpyHwnd != 0) _syncScrcpyToPanel();
                 }
               }),
